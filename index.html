@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>以荔枝喵之名 - 畅玩版</title>
+    <style>
+        :root {
+            /* 🌸 梦幻少女配色方案 🌸 */
+            --primary: #FF9EB5;       /* 樱花粉 */
+            --primary-dark: #FF7CA0;  /* 深粉 */
+            --secondary: #FFF0F5;     /* 浅粉背景 */
+            --accent: #B39DDB;        /* 梦幻紫 */
+            --text: #5A4A63;          /* 深紫灰文字 */
+            --text-light: #9FA0B5;    /* 浅灰文字 */
+            
+            /* ☁️ 天空渐变背景：浅粉 -> 浅蓝 */
+            --bg-gradient: linear-gradient(180deg, #FFDEE9 0%, #7CDDEE 100%);
+            
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --shadow: 0 8px 20px rgba(255, 158, 181, 0.25);
+            --border-radius: 24px;
+            
+            /* 📱 响应式基准尺寸 */
+            --app-max-width: 480px; /* 限制APP最大宽度，像手机一样 */
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden; /* 禁止整体滚动 */
+        }
+
+        body {
+            margin: 0 auto; /* 居中 */
+            padding: 0;
+            font-family: "PingFang SC", "Microsoft YaHei", "Comic Sans MS", sans-serif;
+            background: var(--bg-gradient);
+            background-size: 400% 400%; /* 为渐变增加一点深度 */
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            
+            /* 📱 核心适配逻辑：限制最大宽度，模拟手机界面 */
+            max-width: var(--app-max-width);
+            position: relative;
+            box-shadow: 0 0 50px rgba(255, 158, 181, 0.15); /* 给边缘加一点梦幻光晕 */
+        }
+
+        /* ☁️ 动态云朵背景层 */
+        .cloud-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            z-index: -1; /* 放在最底层 */
+            pointer-events: none;
+        }
+
+        .cloud {
+            position: absolute;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M18.5 12c-.6 0-1.1.1-1.6.4-.5-1.8-2.3-2.9-4.4-2.9-3 0-5.5 2.2-5.9 5.1-.2 0-.4 0-.6 0-2.5 0-4.5 2-4.5 4.5s2 4.5 4.5 4.5h12.5c2.5 0 4.5-2 4.5-4.5s-2-4.5-4.5-4.5z' fill='white'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-size: contain;
+            opacity: 0.6;
+            filter: blur(1px);
+        }
+
+        /* 云朵动画 */
+        @keyframes drift {
+            from { transform: translateX(-150px); }
+            to { transform: translateX(calc(100vw + 150px)); } /* 确保在大屏下也能飞出去 */
+        }
+        /* 针对限制宽度的APP容器优化动画终点 */
+        @media (min-width: 480px) {
+            @keyframes drift {
+                from { transform: translateX(-150px); }
+                to { transform: translateX(600px); } 
+            }
+        }
+
+        /* 顶部状态栏 - 磨砂玻璃效果 */
+        header {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            padding-top: max(12px, env(safe-area-inset-top)); /* 适配刘海屏 */
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(255, 158, 181, 0.15);
+            z-index: 100;
+            flex-shrink: 0;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.5);
+        }
+        
+        .header-menu-btn {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            padding: 6px 12px;
+            background: #fff;
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: var(--primary-dark);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            border: 1px solid var(--primary);
+        }
+        .header-menu-btn:active {
+            transform: scale(0.95);
+        }
+
+        .points-display {
+            font-weight: 800;
+            color: var(--primary-dark);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1.1em;
+            background: #fff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* 主要内容区域 */
+        #main-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .page {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            overflow-y: auto;
+            padding-bottom: 90px;
+            background: transparent; 
+        }
+        .page.active { display: flex; }
+
+        /* --- 布局优化 --- */
+        #page-wardrobe, #page-shop {
+            overflow: hidden !important; 
+            padding-bottom: 0 !important;
+        }
+
+        .wardrobe-fixed-top, .shop-fixed-top {
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(8px);
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(255, 158, 181, 0.15);
+            padding-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-bottom-left-radius: 30px;
+            border-bottom-right-radius: 30px;
+            width: 100%;
+        }
+
+        .wardrobe-scroll-area, .shop-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 110px;
+            width: 100%;
+            padding-top: 10px;
+        }
+        
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+        /* 🐱 猫咪展示台 - 响应式缩放 */
+        .cat-stage-wrapper {
+            position: relative;
+            width: 100%;
+            /* 关键适配：宽度为视口宽度的70%，但不超过300px，且受限于高度防止溢出 */
+            width: min(70vw, 320px); 
+            /* 矮屏幕特殊适配：如果高度不够，就缩小猫咪 */
+            max-height: 40vh; 
+            aspect-ratio: 1 / 1;
+            margin: 20px auto 10px;
+            transition: all 0.3s;
+        }
+        
+        /* 猫耳装饰 */
+        .cat-stage-wrapper::before, .cat-stage-wrapper::after {
+            content: '';
+            position: absolute;
+            top: -6%; /* 使用百分比适配 */
+            width: 15%; /* 相对宽度 */
+            height: 15%;
+            background: #fff;
+            border-radius: 25%;
+            z-index: 0;
+            border: 4px solid var(--primary);
+        }
+        .cat-stage-wrapper::before { left: 8%; transform: rotate(-15deg); }
+        .cat-stage-wrapper::after { right: 8%; transform: rotate(15deg); }
+
+        .cat-stage {
+            width: 100%;
+            height: 100%;
+            background: #fff;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            z-index: 1; 
+            border: 4px solid #fff; 
+        }
+
+        .cat-layer {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: contain; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #layer-bg { z-index: 0; }
+        #layer-body { z-index: 1; }
+        #layer-face { z-index: 2; }
+        #layer-clothes { z-index: 3; }
+        #layer-hat { z-index: 4; }
+
+        /* 游戏控制区 */
+        .game-controls {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5vh; /* 间距随高度变化 */
+            margin-top: 5px;
+            width: 100%;
+        }
+        
+        /* 气泡式消息框 */
+        .message-box {
+            background: #fff;
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            text-align: center;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 85%;
+            margin: 5px auto;
+            border: 2px dashed var(--primary);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            position: relative;
+        }
+        .message-box::after { 
+            content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%) rotate(45deg);
+            width: 10px; height: 10px; background: #fff; border-right: 2px dashed var(--primary); border-bottom: 2px dashed var(--primary);
+        }
+
+        /* 老虎机美化 - 弹性布局 */
+        .slot-machine {
+            display: flex;
+            justify-content: center;
+            gap: 3%; /* 相对间距 */
+            width: 95%; /* 占满宽度 */
+            max-width: 400px;
+            padding: 0 10px;
+        }
+        .slot-col {
+            flex: 1; display: flex; flex-direction: column; align-items: center;
+            background: #fff; padding: 6px; border-radius: 16px;
+            border: 3px solid var(--primary);
+            box-shadow: 0 4px 0 var(--primary-dark);
+            transition: transform 0.1s;
+        }
+        .slot-icon {
+            width: 100%; aspect-ratio: 1; object-fit: contain; margin-bottom: 6px;
+            background: #FAFAFA; border-radius: 12px;
+            border: 1px solid #eee;
+        }
+        
+        .btn-stop {
+            background: var(--accent); color: white; border: none; padding: 6px 0; width: 100%;
+            border-radius: 12px; font-weight: bold; font-size: 0.8rem;
+            box-shadow: 0 3px 0 #9575CD;
+            transition: all 0.1s;
+        }
+        .btn-stop:active { transform: translateY(3px); box-shadow: none; }
+        .btn-stop:disabled { background: #E0E0E0; box-shadow: none; color: #999; }
+
+        .btn-main {
+            background: linear-gradient(135deg, #FF9EB5, #FF7CA0);
+            color: white; border: none; 
+            padding: 12px 0; width: 60%; /* 按钮宽度适配 */
+            max-width: 200px;
+            border-radius: 30px;
+            font-size: 1.1rem; font-weight: 800; 
+            box-shadow: 0 6px 15px rgba(255, 124, 160, 0.4);
+            margin-top: 5px; 
+            transition: all 0.2s;
+            position: relative;
+            z-index: 10;
+            border: 2px solid #fff;
+        }
+        .btn-main:active { transform: scale(0.95); }
+        .btn-main:disabled { background: #ccc; box-shadow: none; border-color: #eee; }
+
+        /* 🎁 道具栏样式 */
+        .props-bar {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            justify-content: center;
+            width: 95%; /* 增加宽度 */
+        }
+        .prop-item {
+            background: rgba(255,255,255,0.8);
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 140px; /* 增加最小宽度，让区域更长 */
+            flex: 1; /* 弹性伸缩 */
+            position: relative;
+        }
+        .prop-item.active {
+            border-color: var(--primary);
+            background: #FFF0F5;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(255,158,181,0.3);
+        }
+        .prop-icon { font-size: 1.8rem; margin-bottom: 2px; }
+        .prop-name { font-size: 0.9rem; font-weight: bold; color: var(--text); }
+        .prop-price { font-size: 0.8rem; color: var(--primary-dark); font-weight: 800; }
+        /* 道具描述小字 */
+        .prop-desc {
+            font-size: 0.65rem;
+            color: #999;
+            margin-top: 5px;
+            line-height: 1.2;
+            text-align: center;
+        }
+        
+        /* 选项卡美化 */
+        .tabs {
+            display: flex; background: transparent; padding: 10px; gap: 10px; overflow-x: auto;
+            width: 100%; justify-content: flex-start; /* 允许左对齐滚动 */
+            -ms-overflow-style: none; scrollbar-width: none;
+            padding-left: 20px; padding-right: 20px;
+        }
+        /* 居中补丁：如果内容不够宽，就居中 */
+        .tabs::after { content: ''; flex: 1; } 
+        
+        .tab {
+            padding: 8px 16px; border-radius: 20px; 
+            background: #fff; 
+            color: var(--text-light);
+            white-space: nowrap;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            flex-shrink: 0;
+        }
+        .tab.active { 
+            background: var(--primary); 
+            color: white; 
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(255, 158, 181, 0.4);
+        }
+
+        /* 网格列表美化 */
+        .grid-container {
+            display: grid; 
+            /* 响应式网格：每列最小90px，自动填充 */
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 10px; padding: 15px;
+        }
+        .grid-item {
+            background: #fff; border-radius: 16px; padding: 6px; text-align: center;
+            border: 2px solid #fff; position: relative;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .grid-item:active { transform: scale(0.95); }
+        .grid-item img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+        .grid-item .name { font-size: 0.75rem; margin-top: 4px; color: var(--text); font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .grid-item .price { color: var(--primary-dark); font-weight: 800; font-size: 0.8rem; margin-top: 2px; }
+        .grid-item .lock-mask {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.3); border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 0.9em; font-weight: bold;
+            backdrop-filter: blur(2px);
+        }
+        
+        /* 成就列表美化 */
+        .achievement-list { padding: 15px; }
+        .ach-item {
+            background: #fff; margin-bottom: 12px; padding: 12px; border-radius: 18px;
+            display: flex; align-items: center; gap: 12px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            border: 1px solid #f0f0f0;
+        }
+        .ach-icon { width: 50px; height: 50px; flex-shrink: 0; object-fit: contain; border-radius: 12px; background: #FFF5F7; padding: 2px; }
+        .ach-info { flex: 1; min-width: 0; /* 允许文本截断 */ }
+        .ach-title { font-weight: bold; font-size: 0.95rem; color: var(--text); }
+        .ach-desc { font-size: 0.75rem; color: var(--text-light); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ach-btn {
+            background: var(--accent); color: white; border: none; padding: 6px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; white-space: nowrap;
+        }
+        .ach-btn:disabled { background: #eee; color: #bbb; }
+
+        /* 底部导航 - 悬浮胶囊 */
+        nav {
+            position: fixed; 
+            bottom: 20px; 
+            left: 50%; /* 居中定位 */
+            transform: translateX(-50%); /* 修正居中 */
+            width: 90%; 
+            max-width: 440px; /* 不超过body宽度 */
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex; justify-content: space-around; padding: 12px 0;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            z-index: 200;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        .nav-item { 
+            display: flex; flex-direction: column; align-items: center; 
+            color: var(--text-light); font-size: 0.75em; font-weight: bold;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .nav-item.active { 
+            color: var(--primary-dark); 
+            transform: translateY(-5px);
+        }
+        .nav-icon { font-size: 1.6em; margin-bottom: 2px; filter: grayscale(100%); opacity: 0.6; transition: all 0.3s; }
+        .nav-item.active .nav-icon { filter: grayscale(0%); opacity: 1; transform: scale(1.1); }
+
+        /* 弹窗与特效 */
+        .toast {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(90, 74, 99, 0.9); color: white; padding: 12px 24px;
+            border-radius: 25px; z-index: 1000; opacity: 0; transition: opacity 0.3s;
+            pointer-events: none; font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            white-space: nowrap;
+        }
+        .toast.show { opacity: 1; }
+        
+        /* ✨ 纯数字分数弹窗特效 ✨ */
+        .pop-score {
+            position: absolute; bottom: 20px; left: 20px; /* 调整位置避免遮挡 */
+            transform: scale(0); transform-origin: bottom left; 
+            
+            /* 去掉背景图片，改为纯文本 */
+            background: none;
+            width: auto; height: auto;
+            
+            display: flex; align-items: center; justify-content: center;
+            
+            /* 可爱的字体样式 */
+            font-size: 3.5rem; /* 大大的数字 */
+            font-family: "Comic Sans MS", "Chalkboard SE", sans-serif; /* 俏皮字体 */
+            font-weight: 900;
+            
+            /* 🍬 糖果色渐变文字效果 */
+            background: linear-gradient(180deg, #FF69B4, #FF1493); 
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            
+            /* 描边效果：白色描边让它在任何背景都清晰 */
+            filter: drop-shadow(3px 3px 0px #fff) drop-shadow(-1px -1px 0 #fff) drop-shadow(1px -1px 0 #fff) drop-shadow(-1px 1px 0 #fff) drop-shadow(1px 1px 0 #fff);
+
+            z-index: 50;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none; 
+        }
+
+        /* 侧边栏遮罩 */
+        .sidebar-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 998;
+            display: none; opacity: 0; transition: opacity 0.3s;
+            backdrop-filter: blur(2px);
+        }
+        .sidebar-overlay.show { display: block; opacity: 1; }
+
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed; top: 0; left: 0; width: 260px; height: 100%;
+            background: #fff; z-index: 999;
+            transform: translateX(-100%); transition: transform 0.3s ease;
+            box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column;
+            border-top-right-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+        .sidebar.show { transform: translateX(0); }
+
+        .sidebar-header {
+            padding: 20px; 
+            padding-top: max(20px, env(safe-area-inset-top));
+            background: var(--primary); color: white;
+            font-weight: bold; font-size: 1.2em;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .sidebar-content {
+            flex: 1; overflow-y: auto; padding: 10px 0;
+        }
+        .menu-item {
+            padding: 15px 20px; border-bottom: 1px solid #f0f0f0;
+            cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+            color: var(--text);
+        }
+        .menu-item:active { background: #f9f9f9; }
+        .menu-icon { margin-right: 10px; width: 24px; text-align: center; font-size: 1.2em; }
+        
+        /* 侧边栏开关样式 */
+        .toggle-switch {
+            position: relative; width: 44px; height: 24px; background: #E0E0E0;
+            border-radius: 12px; transition: 0.3s;
+        }
+        .toggle-switch.active { background: var(--accent); }
+        .toggle-knob {
+            position: absolute; top: 2px; left: 2px; width: 20px; height: 20px;
+            background: white; border-radius: 50%; transition: 0.3s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .toggle-switch.active .toggle-knob { left: 22px; }
+        
+        /* --- 针对小屏幕手机的特殊适配 --- */
+        @media (max-height: 700px) {
+            .cat-stage-wrapper {
+                margin: 10px auto;
+                width: min(60vw, 250px); /* 缩小猫猫 */
+            }
+            .slot-col { padding: 4px; }
+            .btn-main { padding: 10px 0; font-size: 1rem; }
+            .game-controls { gap: 5px; }
+            .message-box { min-height: 36px; font-size: 0.85rem; padding: 5px 15px; margin: 2px auto;}
+        }
+
+        /* 安全区域适配 */
+        @supports (padding: max(0px)) {
+            nav { bottom: max(20px, env(safe-area-inset-bottom)); }
+            .page { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+            .wardrobe-scroll-area, .shop-scroll-area {
+                padding-bottom: calc(110px + env(safe-area-inset-bottom));
+            }
+        }
+        
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <!-- 云朵背景容器 -->
+    <div class="cloud-bg">
+        <div class="cloud" style="top: 10%; width: 120px; height: 60px; animation: drift 25s linear infinite;"></div>
+        <div class="cloud" style="top: 30%; width: 80px; height: 40px; animation: drift 35s linear infinite; animation-delay: -10s;"></div>
+        <div class="cloud" style="top: 60%; width: 150px; height: 80px; animation: drift 30s linear infinite; animation-delay: -5s;"></div>
+        <div class="cloud" style="top: 80%; width: 100px; height: 50px; animation: drift 40s linear infinite; animation-delay: -20s;"></div>
+    </div>
+
+    <!-- 音频资源 -->
+    <audio id="bgm" src="https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF%E9%9F%B3%E4%B9%90.mp3" loop></audio>
+    <audio id="sfx-click" src="https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E7%82%B9%E5%87%BB%E9%9F%B3%E6%95%88.mp3"></audio>
+    <!-- ✨ 新增：完美结果的特殊音效 -->
+    <audio id="sfx-perfect" src="https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/winner-game-sound-404167.mp3"></audio>
+
+    <header>
+        <div class="header-menu-btn" onclick="openSidebar()">
+            <span>🐱</span> 荔枝菜单
+        </div>
+        <div class="points-display">
+            <span>💎</span> <span id="score">0</span>
+        </div>
+    </header>
+
+    <div id="main-container">
+        <!-- 主游戏界面 -->
+        <div id="page-game" class="page active">
+            <!-- 添加了 cat-stage-wrapper 用于显示猫耳装饰 -->
+            <div class="cat-stage-wrapper">
+                <div class="cat-stage">
+                    <img id="layer-bg" class="cat-layer" style="display:none;">
+                    <img id="layer-body" class="cat-layer" src="https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%BA%95%E5%9B%BE.png">
+                    <img id="layer-face" class="cat-layer" style="display:none;">
+                    <img id="layer-clothes" class="cat-layer" style="display:none;">
+                    <img id="layer-hat" class="cat-layer" style="display:none;">
+                    <div id="score-popup" class="pop-score"></div>
+                </div>
+            </div>
+
+            <div class="message-box" id="game-msg">合伙人，来看喵的超大衣柜！</div>
+
+            <div class="game-controls">
+                <div class="slot-machine">
+                    <div class="slot-col">
+                        <div style="font-size:0.8em;color:#999">帽子</div>
+                        <img id="slot-icon-0" class="slot-icon" style="display:none;">
+                        <button class="btn-stop" onclick="stopSlot(0)" id="btn-stop-0" disabled>OK</button>
+                    </div>
+                    <div class="slot-col">
+                        <div style="font-size:0.8em;color:#999">衣服</div>
+                        <img id="slot-icon-1" class="slot-icon" style="display:none;">
+                        <button class="btn-stop" onclick="stopSlot(1)" id="btn-stop-1" disabled>OK</button>
+                    </div>
+                    <div class="slot-col">
+                        <div style="font-size:0.8em;color:#999">面饰</div>
+                        <img id="slot-icon-2" class="slot-icon" style="display:none;">
+                        <button class="btn-stop" onclick="stopSlot(2)" id="btn-stop-2" disabled>OK</button>
+                    </div>
+                </div>
+                <button class="btn-main" id="btn-start" onclick="startRound()">🐾 喵呜开扭</button>
+                
+                <!-- 新增：道具栏 -->
+                <div class="props-bar">
+                    <div class="prop-item" id="prop-slow" onclick="selectProp('slow', 1500)">
+                        <div class="prop-icon">🐢</div>
+                        <div class="prop-name">慢吞吞魔法</div>
+                        <div class="prop-price">💎1500</div>
+                        <div class="prop-desc">转速慢4倍！合伙人看准再扭喵～</div>
+                    </div>
+                    <div class="prop-item" id="prop-auto" onclick="selectProp('auto', 4000)">
+                        <div class="prop-icon">🥫</div>
+                        <div class="prop-name">必胜猫罐头</div>
+                        <div class="prop-price">💎4000</div>
+                        <div class="prop-desc">进贡顶级罐头，召唤猫神，直接Perfect！</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 衣柜界面 -->
+        <div id="page-wardrobe" class="page">
+            <div class="wardrobe-fixed-top">
+                <!-- 添加了 cat-stage-wrapper 用于显示猫耳装饰 -->
+                <div class="cat-stage-wrapper" style="width: min(50vw, 200px); margin: 10px auto;">
+                    <div class="cat-stage">
+                        <img id="w-layer-bg" class="cat-layer" style="display:none;">
+                        <img id="w-layer-body" class="cat-layer" src="https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%BA%95%E5%9B%BE.png">
+                        <img id="w-layer-face" class="cat-layer" style="display:none;">
+                        <img id="w-layer-clothes" class="cat-layer" style="display:none;">
+                        <img id="w-layer-hat" class="cat-layer" style="display:none;">
+                    </div>
+                </div>
+                
+                <button class="btn-main" style="width:50%; margin: 5px auto; padding: 10px 0; font-size: 1rem; display: block;" onclick="saveLook()">📸 喵影定格</button>
+                
+                <div class="tabs">
+                    <div class="tab active" onclick="switchWardrobeTab('hat')">帽子</div>
+                    <div class="tab" onclick="switchWardrobeTab('clothes')">衣服</div>
+                    <div class="tab" onclick="switchWardrobeTab('face')">面饰</div>
+                    <div class="tab" onclick="switchWardrobeTab('bg')">背景</div>
+                </div>
+            </div>
+
+            <div class="wardrobe-scroll-area">
+                <div class="grid-container" id="wardrobe-grid"></div>
+            </div>
+        </div>
+
+        <!-- 商城界面 (已美化布局) -->
+        <div id="page-shop" class="page">
+            <div class="shop-fixed-top">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchShopTab('sets')">套装商城</div>
+                    <div class="tab" onclick="switchShopTab('loose')">散件小店</div>
+                    <div class="tab" onclick="switchShopTab('bg')">喵的新地</div>
+                </div>
+                <div class="message-box" style="margin: 5px auto; width: 90%; min-height: 36px;">消耗钻石解锁更多喵喵装备～</div>
+            </div>
+            
+            <div class="shop-scroll-area">
+                <div class="grid-container" id="shop-grid"></div>
+            </div>
+        </div>
+
+        <!-- 成就界面 -->
+        <div id="page-achievement" class="page">
+            <div class="message-box" style="margin: 15px auto;">完成喵喵任务，解锁超多奖励！</div>
+            <div class="achievement-list" id="ach-list"></div>
+        </div>
+    </div>
+
+    <!-- 侧边栏菜单结构 -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <span>荔枝喵菜单</span>
+            <span onclick="closeSidebar()" style="cursor:pointer; font-size:1.5em;">×</span>
+        </div>
+        <div class="sidebar-content">
+            <div class="menu-item" onclick="showIntro()">
+                <span><span class="menu-icon">📜</span> 怎么玩喵</span>
+                <span>></span>
+            </div>
+            
+            <div class="menu-item" onclick="toggleBGM()">
+                <span><span class="menu-icon">🎵</span> 背景音乐</span>
+                <div class="toggle-switch" id="sidebar-bgm-toggle">
+                    <div class="toggle-knob"></div>
+                </div>
+            </div>
+            
+            <div class="menu-item" onclick="toggleSFX()">
+                <span><span class="menu-icon">🔊</span> 点击音效</span>
+                <div class="toggle-switch" id="sidebar-sfx-toggle">
+                    <div class="toggle-knob"></div>
+                </div>
+            </div>
+            
+            <div class="menu-item" onclick="resetGameData()" style="color: #ff5555;">
+                <span><span class="menu-icon">🗑️</span> 炸毁数据</span>
+                <span></span>
+            </div>
+            
+            <div class="menu-item" onclick="showAbout()">
+                <span><span class="menu-icon">🐕</span> 二狗留言</span>
+                <span>></span>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-item active" onclick="navTo('game')">
+            <div class="nav-icon">🎰</div>
+            <div>游戏</div>
+        </div>
+        <div class="nav-item" onclick="navTo('wardrobe')">
+            <div class="nav-icon">👗</div>
+            <div>衣柜</div>
+        </div>
+        <div class="nav-item" onclick="navTo('shop')">
+            <div class="nav-icon">🛍️</div>
+            <div>商城</div>
+        </div>
+        <div class="nav-item" onclick="navTo('achievement')">
+            <div class="nav-icon">🏆</div>
+            <div>成就</div>
+        </div>
+    </nav>
+
+    <div id="toast" class="toast">提示信息</div>
+
+<script>
+/** 
+ * 数据配置 
+ */
+const BASE_CATS = {
+    default: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%BA%95%E5%9B%BE.png",
+    perfect: ["https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/3%E4%B8%80%E6%A0%B7.png", "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/3%E4%B8%80%E6%A0%B7%E5%89%AF%E6%9C%AC.png"],
+    good: ["https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/2%E4%B8%80%E6%A0%B7%E5%89%AF%E6%9C%AC.png", "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/2%E4%B8%80%E6%A0%B7.png"],
+    mix: ["https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/1%E4%B8%80%E6%A0%B7%E5%89%AF%E6%9C%AC.png", "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/1%E4%B8%80%E6%A0%B7.png"]
+};
+
+const ITEM_SETS = {
+    princess: { name: "公主喵", inSlot: true, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%85%AC%E4%B8%BB%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%85%AC%E4%B8%BB%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%85%AC%E4%B8%BB%E9%9D%A2%E9%A5%B0.png"
+    }},
+    nurse: { name: "护士喵", inSlot: true, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E6%8A%A4%E5%A3%AB%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E6%8A%A4%E5%A3%AB%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E6%8A%A4%E5%A3%AB%E9%9D%A2%E9%A5%B0.png"
+    }},
+    uniform: { name: "学生喵", inSlot: true, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%AD%A6%E7%94%9F%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%AD%A6%E7%94%9F%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E6%A0%A1%E6%9C%8D%E9%9D%A2%E9%A5%B0.png"
+    }},
+    magician: { name: "魔法喵", inSlot: true, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E9%AD%94%E6%B3%95%E5%B8%88%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E9%AD%94%E6%B3%95%E5%B8%88%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E9%AD%94%E6%B3%95%E5%B8%88%E9%9D%A2%E9%A5%B0.png"
+    }},
+    cyber: { name: "赛博喵", inSlot: true, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%B5%9B%E5%8D%9A%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%B5%9B%E5%8D%9A%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%B5%9B%E5%8D%9A%E9%9D%A2%E9%A5%B0.png"
+    }},
+    police: { name: "警察喵", inSlot: false, price: 3000, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%AD%A6%E5%AF%9F%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%AD%A6%E5%AF%9F%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%AD%A6%E5%AF%9F%E9%9D%A2%E9%A5%B0.png"
+    }},
+    newyear: { name: "舞狮喵", inSlot: false, price: 3000, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%BF%87%E5%B9%B4%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%BF%87%E5%B9%B4%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%BF%87%E5%B9%B4%E9%9D%A2%E9%A5%B0.png"
+    }},
+    tibetan: { name: "高原喵", inSlot: false, price: 3000, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%86%85%E8%92%99%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%86%85%E8%92%99%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%86%85%E8%92%99%E9%9D%A2%E9%A5%B0.png"
+    }},
+    greek: { name: "女神喵", inSlot: false, price: 3000, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B8%8C%E8%85%8A%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B8%8C%E8%85%8A%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B8%8C%E8%85%8A%E9%9D%A2%E9%A5%B0.png"
+    }},
+    dancer: { name: "跳舞喵", inSlot: false, price: 3000, parts: {
+        hat: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%88%9E%E5%A8%98%E5%B8%BD%E5%AD%90.png", clothes: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%88%9E%E5%A8%98%E8%A1%A3%E6%9C%8D.png", face: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%88%9E%E5%A8%98%E9%9D%A2%E9%A5%B0.png"
+    }}
+};
+
+const LOOSE_ITEMS = [
+    { id: 'child_uniform', type: 'clothes', name: '童年回忆', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E7%AB%A5%E5%B9%B4%E5%9B%9E%E5%BF%86.png" },
+    { id: 'egypt_cloth', type: 'clothes', name: '芭丝特', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%9F%83%E5%8F%8A%E8%A1%A3%E6%9C%8D.png" },
+    { id: 'clown_hat', type: 'hat', name: '小丑帽', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E4%B8%91%E5%B8%BD%E5%AD%90.png" },
+    { id: 'clown_cloth', type: 'clothes', name: '鬼喵恰吉', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E4%B8%91%E8%A1%A3%E6%9C%8D.png" },
+    { id: 'angel_hat', type: 'hat', name: '升天堂😇 ', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E5%A4%A9%E4%BD%BF%E5%B8%BD%E5%AD%90.png" },
+    { id: 'devil_hat', type: 'hat', name: '下地狱😈 ', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E6%81%B6%E9%AD%94%E5%B8%BD%E5%AD%90.png" },
+    { id: 'spring_ring', type: 'hat', name: '春天来了', price: 800, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%8A%B1%E7%8E%AF.png" }
+];
+
+const BACKGROUNDS = [
+    { id: 'bg_default', name: '闪亮一下', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF%E5%88%9D%E5%A7%8B.png"},
+    { id: 'bg_fog', name: '雾都落日', price: 1500, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF7.png" },
+    { id: 'bg_beach', name: '阳光海滩', price: 1500, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF8.png" },
+    { id: 'bg_night', name: '静谧夜色', price: 1500, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF3.png" },
+    { id: 'bg_sky', name: '蓝天白云', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF1.png", unlock: 'achievement' },
+    { id: 'bg_castle', name: '玫瑰古堡', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF10.png", unlock: 'achievement' },
+    { id: 'bg_snow', name: '雪山落日', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF2.png", unlock: 'achievement' },
+    { id: 'bg_bamboo', name: '青翠竹林', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF5.png", unlock: 'achievement' },
+    { id: 'bg_fairy', name: '童话绘本', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF6.png", unlock: 'achievement' },
+    { id: 'bg_classic_door', name: '古典门框', price: 0, src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E8%83%8C%E6%99%AF9.png", unlock: 'achievement' }
+];
+
+const REWARD_ITEMS = [
+    { id: 'skin_classic', type: 'clothes', name: '经典原皮', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E7%BB%8F%E5%85%B8%E5%8E%9F%E7%9A%AE.png" },
+    { id: 'dumb_hat', type: 'hat', name: '呆猫来也', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%91%86%E7%8C%AB%E5%B8%BD%E5%AD%90.png" },
+    { id: 'angel_face', type: 'face', name: '天使翅膀', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E5%A4%A9%E4%BD%BF%E9%9D%A2%E9%A5%B0.png" },
+    { id: 'devil_face', type: 'face', name: '恶魔蝠翼', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E5%B0%8F%E6%81%B6%E9%AD%94%E9%9D%A2%E9%A5%B0.png" },
+    { id: 'emperor_hat', type: 'hat', name: '皇帝驾到', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E7%9A%87%E5%B8%9D%E5%B8%BD%E5%AD%90.png" },
+    { id: 'emperor_cloth', type: 'clothes', name: '何罪之有', src: "https://lizhimiao-1371979998.cos.ap-guangzhou.myqcloud.com/assets/%E7%9A%87%E5%B8%9D%E8%A1%A3%E6%9C%8D.png" }
+];
+
+const ACHIEVEMENTS = [
+    { id: 'newbie', title: '新手合伙人', desc: '完成1次搭配', target: 1, type: 'count', reward: { type: 'item', id: 'skin_classic' }, icon: REWARD_ITEMS[0].src },
+    { id: 'mix_master', title: '百变喵星人', desc: '累计50次搭配', target: 50, type: 'count', reward: { type: 'bg', id: 'bg_classic_door' }, icon: BACKGROUNDS[9].src },
+    { id: 'boss', title: '老大老大', desc: '累计100次搭配', target: 100, type: 'count', reward: { type: 'item', id: 'dumb_hat' }, icon: REWARD_ITEMS[1].src },
+    { id: 'angel_buy', title: '天使小猫', desc: '已升天堂😇 ', target: 'angel_hat', type: 'buy', reward: { type: 'item', id: 'angel_face' }, icon: REWARD_ITEMS[2].src },
+    { id: 'devil_buy', title: '恶魔小猫', desc: '已下地狱😈 ', target: 'devil_hat', type: 'buy', reward: { type: 'item', id: 'devil_face' }, icon: REWARD_ITEMS[3].src },
+    { id: 'collector_50', title: '猫星收藏家', desc: '收集度≥50%', target: 0.5, type: 'rate', reward: { type: 'item', id: 'emperor_hat' }, icon: REWARD_ITEMS[4].src },
+    { id: 'collector_100', title: '猫星穿搭大师', desc: '收集度100%', target: 1, type: 'rate', reward: { type: 'item', id: 'emperor_cloth' }, icon: REWARD_ITEMS[5].src },
+    { id: 'col_tibetan', title: '风吹草地', desc: '购买高原喵', target: 'tibetan', type: 'buy_set', reward: { type: 'bg', id: 'bg_sky' }, icon: BACKGROUNDS[4].src },
+    { id: 'col_police', title: '铿锵玫瑰', desc: '购买警察喵', target: 'police', type: 'buy_set', reward: { type: 'bg', id: 'bg_castle' }, icon: BACKGROUNDS[5].src },
+    { id: 'col_greek', title: '奥林匹斯', desc: '购买女神喵', target: 'greek', type: 'buy_set', reward: { type: 'bg', id: 'bg_snow' }, icon: BACKGROUNDS[6].src },
+    { id: 'col_dancer', title: '西域来客', desc: '购买跳舞喵', target: 'dancer', type: 'buy_set', reward: { type: 'bg', id: 'bg_bamboo' }, icon: BACKGROUNDS[7].src },
+    { id: 'col_newyear', title: '世界大同', desc: '购买舞狮喵', target: 'newyear', type: 'buy_set', reward: { type: 'bg', id: 'bg_fairy' }, icon: BACKGROUNDS[8].src }
+];
+
+let gameState = {
+    score: 0,
+    spinCount: 0,
+    inventory: [], 
+    unlockedSets: ['princess', 'nurse', 'uniform', 'magician', 'cyber'],
+    ownedSets: [], 
+    ownedBgs: [],
+    achievements: {}, 
+    currentLook: { hat: '', clothes: '', face: '', bg: '', body: BASE_CATS.default }
+};
+
+let audioSettings = { bgm: true, sfx: true };
+let slotTimers = [null, null, null];
+let slotPool = []; 
+let currentResult = [null, null, null]; 
+let isSpinning = [false, false, false];
+let wardrobeTab = 'clothes';
+let shopTab = 'sets';
+
+// 道具相关状态
+let activeProp = null; // 'slow' | 'auto' | null
+let propPrice = 0;
+
+// 音频控制器
+const bgm = document.getElementById('bgm');
+const sfxClick = document.getElementById('sfx-click');
+const sfxPerfect = document.getElementById('sfx-perfect'); // 获取新音效
+
+bgm.volume = 0.5; 
+
+// 播放逻辑
+function playClick() {
+    if (audioSettings.sfx) {
+        sfxClick.currentTime = 0;
+        sfxClick.play().catch(e => {});
+    }
+    // 尝试触发BGM（如果开着但因为浏览器策略还没播）
+    if (audioSettings.bgm && bgm.paused) {
+        bgm.play().catch(e => {});
+    }
+}
+
+function toggleBGM() {
+    audioSettings.bgm = !audioSettings.bgm;
+    updateAudioUI();
+    if (audioSettings.bgm) {
+        bgm.play().catch(e => {});
+    } else {
+        bgm.pause();
+    }
+    saveGame(); // 保存设置
+}
+
+function toggleSFX() {
+    audioSettings.sfx = !audioSettings.sfx;
+    updateAudioUI();
+    saveGame();
+}
+
+function updateAudioUI() {
+    // 更新侧边栏中的开关状态
+    const bgmToggle = document.getElementById('sidebar-bgm-toggle');
+    const sfxToggle = document.getElementById('sidebar-sfx-toggle');
+    
+    if (bgmToggle) {
+        bgmToggle.className = "toggle-switch " + (audioSettings.bgm ? "active" : "");
+    }
+    if (sfxToggle) {
+        sfxToggle.className = "toggle-switch " + (audioSettings.sfx ? "active" : "");
+    }
+}
+
+// 侧边栏功能
+function openSidebar() {
+    document.getElementById('sidebar-overlay').classList.add('show');
+    document.getElementById('sidebar').classList.add('show');
+    // 强制显示一次以防浏览器对隐藏元素不渲染
+    document.getElementById('sidebar-overlay').style.display = 'block';
+}
+
+function closeSidebar() {
+    document.getElementById('sidebar-overlay').classList.remove('show');
+    document.getElementById('sidebar').classList.remove('show');
+    setTimeout(() => {
+        // 动画结束后隐藏
+        if (!document.getElementById('sidebar').classList.contains('show')) {
+            document.getElementById('sidebar-overlay').style.display = 'none';
+        }
+    }, 300);
+}
+
+function showIntro() {
+    alert("【怎么玩喵】\n1. 赚钻石：在【游戏】页面点击开始，停止喵喵机，根据搭配结果获得积分喵！\n2. 买买买：前往【商城】解锁更多套装和背景。\n3. 换装时间：在【衣柜】自由搭配已拥有的物品，打造专属造型喵！\n4. 成就：达成特定目标领取奖励，给合伙人的礼物~。");
+}
+
+function showAbout() {
+    alert("🐾 重要提醒喵！\n\n喵呀💢！这个尼古拉斯二狗压根不会写代码！我举报她全部是靠gemini3.0生成调试！\n二狗（移开视线）：如果合伙人遇到bug，可以试试清除数据重开之类的，因为我完全不会改。\n当然如果有合伙人会改代码，欢迎改了以后分享！\n ");
+}
+
+function resetGameData() {
+    if(confirm("确定要炸毁所有钻石和进度吗？无法恢复的哦！")) {
+        localStorage.removeItem('lycheeCatSave');
+        localStorage.removeItem('lycheeCatSettings');
+        location.reload();
+    }
+}
+
+// 图片预加载函数
+function preloadImages() {
+    const allImages = [];
+    
+    // 收集所有图片URL
+    Object.values(ITEM_SETS).forEach(set => {
+        Object.values(set.parts).forEach(url => allImages.push(url));
+    });
+    
+    LOOSE_ITEMS.forEach(item => allImages.push(item.src));
+    BACKGROUNDS.forEach(bg => allImages.push(bg.src));
+    REWARD_ITEMS.forEach(item => allImages.push(item.src));
+    
+    // 预加载
+    allImages.forEach(url => {
+        const img = new Image();
+        img.src = url;
+    });
+}
+
+// 新增函数：适配移动端布局
+function adjustLayoutForMobile() {
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    
+    if (isMobile) {
+        // 为移动端添加额外的底部间距
+        document.body.style.paddingBottom = '20px';
+        
+        // 调整游戏控制区域间距
+        const gameControls = document.querySelector('.game-controls');
+        if (gameControls) {
+            gameControls.style.marginBottom = '30px';
+        }
+        
+        // 调整衣柜页面按钮位置
+        const wardrobeBtn = document.querySelector('#page-wardrobe .btn-main');
+        if (wardrobeBtn) {
+            wardrobeBtn.style.marginBottom = '30px';
+        }
+    }
+}
+
+function init() {
+    preloadImages(); 
+    loadGame();
+    updatePoints();
+    renderWardrobe();
+    renderShop();
+    renderAchievements();
+    updateAudioUI();
+    
+    // 修正：底图不应作为背景。如果当前没有背景，保持为空。
+    // 如果想要默认背景，可以在这里设置，例如：gameState.currentLook.bg = gameState.currentLook.bg || BACKGROUNDS[0].src;
+    // 这里保持原意，如果gameState里有bg就用，没有就是空（透明）
+    
+    updateCatDisplay('page-game', gameState.currentLook);
+    updateCatDisplay('page-wardrobe', gameState.currentLook);
+
+    document.getElementById('slot-icon-0').src = ITEM_SETS.princess.parts.hat;
+    document.getElementById('slot-icon-1').src = ITEM_SETS.princess.parts.clothes;
+    document.getElementById('slot-icon-2').src = ITEM_SETS.princess.parts.face;
+    
+    // 初始化Slot图标显示状态（避免显示破损图）
+    ['0','1','2'].forEach(i => {
+         const el = document.getElementById(`slot-icon-${i}`);
+         if(el.src && el.src !== window.location.href) el.style.display = 'block';
+    });
+
+    // 添加：检测移动端浏览器并调整布局
+    adjustLayoutForMobile(); // ← 添加这一行
+}
+
+// 道具选择逻辑
+function selectProp(type, price) {
+    if (activeProp === type) {
+        // 取消选择
+        activeProp = null;
+        propPrice = 0;
+        document.querySelectorAll('.prop-item').forEach(el => el.classList.remove('active'));
+    } else {
+        // 选中
+        activeProp = type;
+        propPrice = price;
+        document.querySelectorAll('.prop-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('prop-' + type).classList.add('active');
+    }
+}
+
+function prepareSlotPool() {
+    slotPool = [];
+    gameState.unlockedSets.forEach(key => {
+        slotPool.push({ set: key, type: 'hat', src: ITEM_SETS[key].parts.hat });
+        slotPool.push({ set: key, type: 'clothes', src: ITEM_SETS[key].parts.clothes });
+        slotPool.push({ set: key, type: 'face', src: ITEM_SETS[key].parts.face });
+    });
+}
+
+function startRound() {
+    playClick(); // 保留点击音效
+    
+    // 检查钻石是否足够支付道具费用
+    if (activeProp && gameState.score < propPrice) {
+        toast("钻石不够支付！快去摇喵喵机=v=！！");
+        return;
+    }
+    
+    if (gameState.score < 0) { 
+        toast("钻石不够喵！");
+        return;
+    }
+    
+    // 扣除道具钻石
+    if (activeProp) {
+        gameState.score -= propPrice;
+        updatePoints();
+        toast(activeProp === 'slow' ? "慢吞吞魔法生效！" : "必胜猫罐头生效！");
+    }
+    
+    currentResult = [null, null, null]; // 修复2：每一轮开始前，必须清空上一轮的结果，防止显示残留
+    prepareSlotPool();
+    // 修复：开始时不设置为empty string导致破图，而是依赖updateCatDisplay隐藏
+    updateCatDisplay('page-game', { ...gameState.currentLook, hat: '', clothes: '', face: '', body: BASE_CATS.default });
+    
+    document.getElementById('score-popup').style.transform = "scale(0)";
+    document.getElementById('game-msg').innerText = activeProp === 'auto' ? "猫神保佑中..." : "滚动中... 看准时机按下OK！";
+    document.getElementById('btn-start').disabled = true;
+
+    // 确定转速
+    const spinInterval = activeProp === 'slow' ? 300 : 80; // 缓动模式下300ms，正常80ms
+
+    // 如果是自动获胜模式，预先决定结果
+    let autoWinSet = null;
+    if (activeProp === 'auto') {
+        // 优先筛选出已解锁但未集齐的套装
+        const incompleteSets = gameState.unlockedSets.filter(key => {
+            const parts = ['hat', 'clothes', 'face'];
+            // 只要有一个部位不在inventory中，就认为是未集齐
+            return parts.some(part => !gameState.inventory.includes(`${key}_${part}`));
+        });
+
+        let targetKey;
+        if (incompleteSets.length > 0) {
+            // 如果有未集齐的，从中随机选一个
+            targetKey = incompleteSets[Math.floor(Math.random() * incompleteSets.length)];
+        } else {
+            // 如果都集齐了，就从所有已解锁的中随机选一个
+            targetKey = gameState.unlockedSets[Math.floor(Math.random() * gameState.unlockedSets.length)];
+        }
+        autoWinSet = ITEM_SETS[targetKey];
+    }
+
+    for (let i = 0; i < 3; i++) {
+        isSpinning[i] = true;
+        document.getElementById(`btn-stop-${i}`).disabled = activeProp === 'auto' ? true : false; // 自动模式下禁用停止按钮
+        
+        let colType = ['hat', 'clothes', 'face'][i];
+        let colItems = slotPool.filter(item => item.type === colType);
+        
+        // 确保老虎机图标显示
+        document.getElementById(`slot-icon-${i}`).style.display = 'block';
+
+        let idx = 0;
+        slotTimers[i] = setInterval(() => {
+            idx = (idx + 1) % colItems.length;
+            let displayItem = colItems[idx];
+            document.getElementById(`slot-icon-${i}`).src = displayItem.src;
+            document.getElementById(`slot-icon-${i}`).dataset.set = displayItem.set;
+            document.getElementById(`slot-icon-${i}`).dataset.src = displayItem.src;
+        }, spinInterval); 
+    }
+
+    // 自动模式下的自动停止逻辑
+    if (activeProp === 'auto' && autoWinSet) {
+        setTimeout(() => autoStopSlot(0, autoWinSet), 1000);
+        setTimeout(() => autoStopSlot(1, autoWinSet), 1800);
+        setTimeout(() => autoStopSlot(2, autoWinSet), 2600);
+    }
+    
+    // 一轮结束后重置道具选择
+    const usedProp = activeProp;
+    activeProp = null;
+    propPrice = 0;
+    document.querySelectorAll('.prop-item').forEach(el => el.classList.remove('active'));
+}
+
+// 自动停止的辅助函数
+function autoStopSlot(colIndex, targetSet) {
+    clearInterval(slotTimers[colIndex]);
+    isSpinning[colIndex] = false;
+    
+    // 强制显示目标图片
+    const colType = ['hat', 'clothes', 'face'][colIndex];
+    const targetSrc = targetSet.parts[colType];
+    const iconEl = document.getElementById(`slot-icon-${colIndex}`);
+    
+    iconEl.src = targetSrc;
+    iconEl.dataset.set = Object.keys(ITEM_SETS).find(key => ITEM_SETS[key] === targetSet);
+    iconEl.dataset.src = targetSrc;
+
+    const result = {
+        set: iconEl.dataset.set,
+        src: targetSrc,
+        type: colType
+    };
+    currentResult[colIndex] = result;
+    
+    // 更新预览
+    const previewLook = { 
+        bg: gameState.currentLook.bg,
+        body: BASE_CATS.default,
+        hat: currentResult[0] ? currentResult[0].src : "",
+        clothes: currentResult[1] ? currentResult[1].src : "",
+        face: currentResult[2] ? currentResult[2].src : ""
+    };
+    updateCatDisplay('page-game', previewLook);
+
+    if (colIndex === 2) {
+        calculateResult();
+    }
+}
+
+function stopSlot(colIndex) {
+    // 移除 playClick();
+    if (!isSpinning[colIndex]) return;
+    
+    clearInterval(slotTimers[colIndex]);
+    isSpinning[colIndex] = false;
+    document.getElementById(`btn-stop-${colIndex}`).disabled = true;
+
+    const iconEl = document.getElementById(`slot-icon-${colIndex}`);
+    const result = {
+        set: iconEl.dataset.set,
+        src: iconEl.dataset.src,
+        type: ['hat', 'clothes', 'face'][colIndex]
+    };
+   
+    currentResult[colIndex] = result;
+
+    // 修复2：构建预览数据时，只显示已经停止的部位，未停止的部位保持空白
+    const previewLook = { 
+        bg: gameState.currentLook.bg, // 保持背景不变
+        body: BASE_CATS.default,     // 老虎机过程中保持默认身体
+        hat: currentResult[0] ? currentResult[0].src : "",     // 如果帽子还没停，就给空字符串
+        clothes: currentResult[1] ? currentResult[1].src : "", // 如果衣服还没停，就给空字符串
+        face: currentResult[2] ? currentResult[2].src : ""     // 如果面饰还没停，就给空字符串
+    };
+    
+    updateCatDisplay('page-game', previewLook);
+
+    if (!isSpinning[0] && !isSpinning[1] && !isSpinning[2]) {
+        calculateResult();
+    }
+}
+
+function calculateResult() {
+    const s1 = currentResult[0].set;
+    const s2 = currentResult[1].set;
+    const s3 = currentResult[2].set;
+    
+    let score = 0;
+    let type = 'mix';
+    let msg = "";
+
+    if (s1 === s2 && s2 === s3) {
+        type = 'perfect';
+        score = 500;
+        msg = getRandomText('perfect');
+        unlockSetInWardrobe(s1);
+        // ✨ Perfect 时播放特殊音效
+        if (audioSettings.sfx) {
+            sfxPerfect.currentTime = 0;
+            sfxPerfect.play().catch(e => {});
+        }
+    } else if (s1 === s2 || s2 === s3 || s1 === s3) {
+        type = 'good';
+        score = 100;
+        msg = getRandomText('good');
+    } else {
+        type = 'mix';
+        score = 40;
+        msg = getRandomText('mix');
+    }
+
+    gameState.score += score;
+    gameState.spinCount++;
+    updatePoints();
+    checkAchievements(); 
+
+    let randomBase = BASE_CATS[type][Math.floor(Math.random() * BASE_CATS[type].length)];
+    // 修复1：展示结果时，必须带上当前的背景（gameState.currentLook.bg），否则会被清空
+    updateCatDisplay('page-game', { 
+        hat: currentResult[0].src, 
+        clothes: currentResult[1].src, 
+        face: currentResult[2].src,
+        body: randomBase,
+        bg: gameState.currentLook.bg 
+    });
+
+    document.getElementById('game-msg').innerText = msg;
+    const pop = document.getElementById('score-popup');
+    pop.innerText = "+" + score;
+    pop.style.transform = "scale(1)";
+    
+    setTimeout(() => {
+        document.getElementById('btn-start').disabled = false;
+    }, 500);
+}
+
+function unlockSetInWardrobe(setKey) {
+    const parts = ITEM_SETS[setKey].parts;
+    let newGet = false;
+    ['hat', 'clothes', 'face'].forEach(p => {
+        const id = setKey + "_" + p;
+        if (!gameState.inventory.includes(id)) {
+            gameState.inventory.push(id);
+            newGet = true;
+        }
+    });
+    if (newGet) toast("解锁新套装部件喵！本喵的衣柜又丰富了~");
+    saveGame();
+}
+
+function renderWardrobe() {
+    const grid = document.getElementById('wardrobe-grid');
+    grid.innerHTML = "";
+    
+    const emptyIconSrc = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiBmaWxsPSIjZjBmMGYwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgZmlsbD0iI2Y1ZjVmNSIvPjxsaW5lIHgxPSIyMCIgeTE9IjIwIiB4Mj0iODAiIHkyPSI4MCIgc3Ryb2tlPSIjY2NjIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxsaW5lIHgxPSI4MCIgeTE9IjIwIiB4Mj0iMjAiIHkyPSI4MCIgc3Ryb2tlPSIjY2NjIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==";
+    
+    let itemsToShow = [
+        { 
+            id: 'empty_' + wardrobeTab, 
+            src: emptyIconSrc, 
+            name: '卸下装备', 
+            type: wardrobeTab,
+            isRemove: true 
+        }
+    ];
+    
+    if (wardrobeTab === 'bg') {
+        gameState.ownedBgs.forEach(bgId => {
+            const bg = BACKGROUNDS.find(b => b.id === bgId);
+            if(bg) itemsToShow.push({ id: bg.id, src: bg.src, name: bg.name, type: 'bg' });
+        });
+    } else {
+        Object.keys(ITEM_SETS).forEach(key => {
+            if (gameState.unlockedSets.includes(key) || gameState.ownedSets.includes(key)) {
+                const parts = ITEM_SETS[key].parts;
+                const partType = wardrobeTab; 
+                const id = key + "_" + partType;
+                
+                if (gameState.inventory.includes(id)) {
+                    itemsToShow.push({ id: id, src: parts[partType], name: ITEM_SETS[key].name, type: partType });
+                }
+            }
+        });
+        
+        LOOSE_ITEMS.filter(item => item.type === wardrobeTab).forEach(item => {
+            if (gameState.inventory.includes(item.id)) {
+                itemsToShow.push({ id: item.id, src: item.src, name: item.name, type: item.type });
+            }
+        });
+
+        REWARD_ITEMS.filter(item => item.type === wardrobeTab).forEach(item => {
+             if (gameState.inventory.includes(item.id)) {
+                itemsToShow.push({ id: item.id, src: item.src, name: item.name, type: item.type });
+            }
+        });
+    }
+
+    itemsToShow.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'grid-item';
+        if(item.isRemove) div.style.border = "2px dashed #ccc";
+        
+        div.innerHTML = `
+            <img src="${item.src}">
+            <div class="name">${item.name}</div>
+        `;
+        div.onclick = () => wearItem(item);
+        grid.appendChild(div);
+    });
+}
+
+function wearItem(item) {
+    // 移除 playClick();
+    if (item.isRemove) {
+        if (item.type === 'bg') {
+            gameState.currentLook.bg = "";
+        } else {
+            gameState.currentLook[item.type] = "";
+        }
+    } else {
+        if (item.type === 'bg') {
+            gameState.currentLook.bg = item.src; 
+        } else {
+            gameState.currentLook[item.type] = item.src;
+        }
+    }
+    // 修复：统一使用updateCatDisplay来处理图片显示/隐藏，避免手动DOM操作导致body消失
+    updateCatDisplay('page-wardrobe', gameState.currentLook);
+}
+
+function saveLook() {
+    playClick(); // 保留点击音效
+    saveGame();
+    toast("闪亮穿搭已保存！");
+}
+
+function switchWardrobeTab(tab) {
+    // 移除 playClick();
+    wardrobeTab = tab;
+    document.querySelectorAll('#page-wardrobe .tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderWardrobe();
+}
+
+function renderShop() {
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = "";
+    
+    let items = [];
+    
+    if (shopTab === 'sets') {
+        ['police', 'newyear', 'tibetan', 'greek', 'dancer'].forEach(key => {
+            const set = ITEM_SETS[key];
+            const isOwned = gameState.ownedSets.includes(key);
+            items.push({ 
+                id: key, 
+                name: set.name, 
+                price: set.price, 
+                src: set.parts.clothes, 
+                type: 'set',
+                owned: isOwned
+            });
+        });
+    } else if (shopTab === 'loose') {
+        LOOSE_ITEMS.forEach(item => {
+            const isOwned = gameState.inventory.includes(item.id);
+            items.push({ ...item, owned: isOwned, type: 'loose' });
+        });
+    } else if (shopTab === 'bg') {
+        BACKGROUNDS.filter(b => b.price > 0).forEach(bg => {
+            const isOwned = gameState.ownedBgs.includes(bg.id);
+            items.push({ ...bg, owned: isOwned, type: 'bg' });
+        });
+    }
+
+    items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'grid-item';
+        
+        div.innerHTML = `
+            <img src="${item.src}" style="${item.type==='bg'?'object-fit:cover':''}">
+            <div class="name">${item.name}</div>
+            <div class="price">💎 ${item.price}</div>
+            ${item.owned ? '<div class="lock-mask">已拥有</div>' : ''}
+        `;
+        if (!item.owned) {
+            div.onclick = () => buyItem(item);
+        }
+        grid.appendChild(div);
+    });
+}
+
+function buyItem(item) {
+    // 移除 playClick();
+    if (gameState.score < item.price) {
+        toast("钻石不足！");
+        return;
+    }
+
+    if (confirm(`确认花费 ${item.price} 钻石购买 ${item.name}?喵喵开心！`)) {
+        gameState.score -= item.price;
+        updatePoints();
+        
+        if (item.type === 'set') {
+            gameState.ownedSets.push(item.id);
+            gameState.unlockedSets.push(item.id); 
+            toast("衣服已投入喵喵机奖池！");
+            checkAchievements(); 
+        } else if (item.type === 'loose') {
+            gameState.inventory.push(item.id);
+            toast("购买成功！喵的衣柜＋1");
+        } else if (item.type === 'bg') {
+            gameState.ownedBgs.push(item.id);
+            toast("喵又多了一块地！");
+        }
+        
+        saveGame();
+        renderShop();
+    }
+}
+
+function switchShopTab(tab) {
+    // 移除 playClick();
+    shopTab = tab;
+    document.querySelectorAll('#page-shop .tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    renderShop();
+}
+
+function renderAchievements() {
+    const list = document.getElementById('ach-list');
+    list.innerHTML = "";
+    
+    ACHIEVEMENTS.forEach(ach => {
+        const isCompleted = checkCondition(ach); 
+        const isClaimed = gameState.achievements[ach.id];
+        
+        const div = document.createElement('div');
+        div.className = 'ach-item';
+        div.innerHTML = `
+            <img src="${ach.icon}" class="ach-icon">
+            <div class="ach-info">
+                <div class="ach-title">${ach.title}</div>
+                <div class="ach-desc">${ach.desc}</div>
+            </div>
+            <button class="ach-btn" 
+                onclick="claimAchievement('${ach.id}')" 
+                ${isClaimed ? 'disabled' : (isCompleted ? '' : 'disabled')}
+            >
+                ${isClaimed ? '已领取' : (isCompleted ? '领取' : '未完成')}
+            </button>
+        `;
+        list.appendChild(div);
+    });
+}
+
+function checkCondition(ach) {
+    if (ach.type === 'count') return gameState.spinCount >= ach.target;
+    if (ach.type === 'buy') return gameState.inventory.includes(ach.target) || gameState.inventory.includes(ach.target + "_hat"); 
+    if (ach.type === 'buy_set') return gameState.ownedSets.includes(ach.target);
+    if (ach.type === 'rate') {
+        const totalItems = Object.keys(ITEM_SETS).length * 3 + LOOSE_ITEMS.length + BACKGROUNDS.length;
+        const currentItems = gameState.inventory.length + gameState.ownedBgs.length;
+        return (currentItems / totalItems) >= ach.target;
+    }
+    return false;
+}
+
+function claimAchievement(id) {
+    // 移除 playClick();
+    const ach = ACHIEVEMENTS.find(a => a.id === id);
+    if (ach && !gameState.achievements[id]) {
+        gameState.achievements[id] = true;
+        if (ach.reward.type === 'item' || ach.reward.type === 'clothes') {
+            gameState.inventory.push(ach.reward.id);
+        } else if (ach.reward.type === 'bg') {
+            gameState.ownedBgs.push(ach.reward.id);
+        }
+        toast(`获得奖励: ${ach.reward.id}`);
+        saveGame();
+        renderAchievements();
+        renderWardrobe(); 
+    }
+}
+
+function checkAchievements() {}
+
+function updateCatDisplay(pageId, lookData) {
+    const prefix = pageId === 'page-wardrobe' ? 'w-' : '';
+    const container = document.querySelector(`#${pageId} .cat-stage`);
+    if(!container) return;
+    
+    // 修复：使用辅助函数来安全地更新图层，如果是空值则隐藏，避免破图
+    const updateLayer = (id, src) => {
+        const el = document.getElementById(prefix + id);
+        if (el) {
+            if (src && src !== "") {
+                el.src = src;
+                el.style.display = 'block';
+            } else {
+                el.style.display = 'none';
+                el.src = ""; // 清空src
+            }
+        }
+    };
+
+    updateLayer('layer-bg', lookData.bg);
+    // 身体永远有默认值，如果lookData.body为空则使用默认
+    updateLayer('layer-body', lookData.body || BASE_CATS.default);
+    updateLayer('layer-face', lookData.face);
+    updateLayer('layer-clothes', lookData.clothes);
+    updateLayer('layer-hat', lookData.hat);
+}
+
+function navTo(page) {
+    // 移除 playClick();
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    if (page === 'wardrobe') renderWardrobe();
+    if (page === 'shop') renderShop();
+    if (page === 'achievement') renderAchievements();
+}
+
+function updatePoints() {
+    document.getElementById('score').innerText = gameState.score;
+}
+
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function getRandomText(type) {
+    const texts = {
+        perfect: ["喵呜~！本喵就是这个街区最靓的崽！", "喵哼哼，今天的造型连钻石都黯然失色了呢~", "喵哇！镜子里的绝世小可爱是谁呀？原来是本喵！", "合伙人，你今天的手艺值得奖励一箱顶级猫罐头！", "本喵宣布：今日份的可爱超标了喵！", "山神看了都要说一句：绝了！","这个搭配，summer肯定喜欢喵~"],
+        good: ["喵~还行吧。勉强配得上本喵的气质", "嗯…好像哪里差了一点点？", "还不错喵~但本喵觉得，可以更完美！", "本喵批准你rua一下头作为安慰！","喵…这个搭配，本喵给个六分吧，剩下四分怕你骄傲","还行喵，但本喵的颜值撑起了整个造型", "合伙人要继续努力喵，本喵的可爱等你发掘"],
+        mix: ["喵啊…合伙人今天没吃饱小鱼干？", "这个风格…本喵可能需要一点时间消化一下。", "啊…本喵的毛色好像和这个不太搭？", "这个造型…玩呐高分搭配？", "喵看不懂，但喵大受震撼","于是本喵闭上了眼睛", "如果全世界搭配能力下降一万倍而合伙人保持不变…"]
+    };
+    return texts[type][Math.floor(Math.random() * texts[type].length)];
+}
+
+function saveGame() {
+    // 保存游戏数据
+    localStorage.setItem('lycheeCatSave', JSON.stringify(gameState));
+    // 保存音效设置
+    localStorage.setItem('lycheeCatSettings', JSON.stringify(audioSettings));
+}
+
+function loadGame() {
+    const save = localStorage.getItem('lycheeCatSave');
+    if (save) {
+        const data = JSON.parse(save);
+        gameState = { ...gameState, ...data };
+    }
+    if (!gameState.ownedBgs.includes('bg_default')) {
+         gameState.ownedBgs.push('bg_default');
+    }
+    
+    // 加载音效设置
+    const settings = localStorage.getItem('lycheeCatSettings');
+    if (settings) {
+        audioSettings = JSON.parse(settings);
+    }
+}
+
+window.onload = init;
+</script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
